@@ -1,0 +1,12 @@
+.git/
+.github/
+.ruff_cache/
+.venv/
+.dockerignore
+.editorconfig
+.gitignore
+.python-version
+Dockerfile
+prek.toml
+**/__pycache__
+README.md

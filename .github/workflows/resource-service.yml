@@ -1,0 +1,88 @@
+# CI and deployment for resource-service.
+# ci:     type check, lint and format check (pull requests and pushes).
+# deploy: build and push the image to GHCR, then write the new tag into the
+#         gitops repository (main branch only).
+# Requires the repository secret GITOPS_TOKEN (write access to the gitops repository).
+name: resource-service
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'resource-service/**'
+      - '.github/workflows/resource-service.yml'
+  push:
+    branches:
+      - main
+      - dev
+    paths:
+      - 'resource-service/**'
+      - '.github/workflows/resource-service.yml'
+
+defaults:
+  run:
+    working-directory: resource-service
+
+jobs:
+  ci:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+
+      - name: Install dependencies
+        run: uv sync --frozen
+
+      - name: Run type checked
+        run: uv run ty check
+
+      - name: Run linter
+        run: uv run ruff check
+
+      - name: Run formatter
+        run: uv run ruff format --check
+
+  deploy:
+    needs: ci
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+      packages: write
+    env:
+      SERVICE: resource-service
+      ORG: dynamic-web-system
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: resource-service
+          push: true
+          tags: ghcr.io/${{ env.ORG }}/${{ env.SERVICE }}:${{ github.sha }}
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ env.ORG }}/gitops
+          token: ${{ secrets.GITOPS_TOKEN }}
+          path: gitops
+
+      - name: Update the tag in the GitOps repository
+        working-directory: gitops
+        run: |
+          yq -i '.image.tag = "${{ github.sha }}"' apps/${SERVICE}/values.yaml
+          git diff --quiet && exit 0
+          git config user.name "ci-bot"
+          git config user.email "ci-bot@users.noreply.github.com"
+          git commit -am "${SERVICE}: ${{ github.sha }}"
+          for i in 1 2 3; do git pull --rebase && git push && exit 0; sleep 3; done
+          exit 1
