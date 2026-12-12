@@ -21,6 +21,7 @@ dev = [
     "prek>=0.5.10",
     "ruff>=0.17.4",
     "ty>=0.0.101",
+    "coverage>=7.18.0",
 ]
 
 [tool.ruff]
