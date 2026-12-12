@@ -14,6 +14,7 @@ CREATE TABLE IF NOT EXISTS resources (
     description     text        NOT NULL DEFAULT '',
     available_from  timestamptz NOT NULL,  -- first moment it can be booked
     available_until timestamptz NOT NULL,  -- last moment it can be booked
+    owner_id uuid               NOT NULL,
     created_at      timestamptz NOT NULL DEFAULT now(),
 
     CHECK (available_until > available_from)  -- until must be after from

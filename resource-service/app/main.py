@@ -2,10 +2,12 @@ from __future__ import annotations
 
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
+from typing import Annotated
 
-from fastapi import FastAPI, HTTPException, status
-from pydantic import AwareDatetime, BaseModel
+from fastapi import Depends, FastAPI, HTTPException, status
+from pydantic import AwareDatetime, BaseModel, Field, model_validator
 
+from app.auth import get_current_user
 from app.db import connect, create_tables
 
 
@@ -23,6 +25,19 @@ class ResourceOut(BaseModel):
     description: str
     available_from: AwareDatetime
     available_until: AwareDatetime
+
+
+class ResourceIn(BaseModel):
+    name: str = Field(min_length=1, max_length=50)
+    description: str = ''
+    available_from: AwareDatetime
+    available_until: AwareDatetime
+
+    @model_validator(mode='after')
+    def check_dates(self) -> ResourceIn:
+        if self.available_until <= self.available_from:
+            raise ValueError('available_until must be after available_from')
+        return self
 
 
 app = FastAPI(
@@ -60,6 +75,28 @@ def list_resources() -> list[ResourceOut]:
             ' ORDER BY available_from'
         ).fetchall()
     return [to_resource(row) for row in rows]
+
+
+@app.post('/', status_code=status.HTTP_201_CREATED)
+def add_resource(
+    resource: ResourceIn,
+    user: Annotated[dict, Depends(get_current_user)],
+) -> ResourceOut:
+    with connect() as conn:
+        row = conn.execute(
+            'INSERT INTO resources'
+            ' (name, description, available_from, available_until, owner_id)'
+            ' VALUES (%s, %s, %s, %s, %s)'
+            ' RETURNING id, name, description, available_from, available_until',
+            (
+                resource.name,
+                resource.description,
+                resource.available_from,
+                resource.available_until,
+                user['sub'],
+            ),
+        ).fetchone()
+    return to_resource(row)
 
 
 @app.get('/{resource_id}')

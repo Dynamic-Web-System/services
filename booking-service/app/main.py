@@ -2,11 +2,13 @@ from __future__ import annotations
 
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
+from typing import Annotated
 from uuid import UUID
 
-from fastapi import FastAPI, HTTPException, status
+from fastapi import Depends, FastAPI, HTTPException, status
 from pydantic import AwareDatetime, BaseModel
 
+from app.auth import get_current_user
 from app.db import connect, create_tables
 
 
@@ -51,6 +53,11 @@ def to_booking(row: tuple) -> BookingOut:
 def healthz():
     """Used by the Kubernetes probes: keep it above /{booking_id}."""
     return {'status': 'ok'}
+
+
+@app.get('/me')
+def test_user(claims: Annotated[dict, Depends(get_current_user)]):
+    return claims
 
 
 @app.get('/')
