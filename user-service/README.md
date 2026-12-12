@@ -1,5 +1,25 @@
 # Microservice template
 
+## Documentation
+
+### API
+
+The API documentation can be found here when the server is running:
+
+<http://localhost:8000/docs>
+
+### Events
+
+After a user is deleted successfully, this service publishes a persistent JSON
+message to the durable RabbitMQ queue `user.deleted`:
+
+```json
+{
+  "event": "user.deleted",
+  "user_id": "<Keycloak user ID>"
+}
+```
+
 ## Install dependencies
 
 ```bash
