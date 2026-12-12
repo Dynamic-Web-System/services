@@ -27,6 +27,10 @@ def create_app(*, authenticate_requests: bool = True) -> FastAPI:
     if authenticate_requests:
         keycloak_base_url = os.environ['KEYCLOAK_URL'].rstrip('/')
         realm = os.environ['KEYCLOAK_REALM']
+        issuer = os.getenv(
+            'KEYCLOAK_ISSUER',
+            f'{keycloak_base_url}/realms/{realm}',
+        ).rstrip('/')
         audience = os.getenv('KEYCLOAK_API_AUDIENCE', 'shareshelf-api')
         setup_keycloak_middleware(
             app,
@@ -39,7 +43,7 @@ def create_app(*, authenticate_requests: bool = True) -> FastAPI:
                 required_claims=['sub'],
                 validation_options={
                     'check_claims': {
-                        'iss': f'{keycloak_base_url}/realms/{realm}',
+                        'iss': issuer,
                         'aud': audience,
                         'exp': None,
                     }
