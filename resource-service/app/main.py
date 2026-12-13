@@ -12,6 +12,7 @@ from pydantic import AwareDatetime, BaseModel, Field, model_validator
 
 from app.auth import get_current_user, is_admin
 from app.db import connect, create_tables
+from app.events import publish
 
 
 @asynccontextmanager
@@ -145,3 +146,7 @@ def delete_resource(
                 detail='Only the owner or an admin can delete this resource',
             )
         conn.execute('DELETE FROM resources WHERE id = %s', (resource_id,))
+    publish(
+        'resource.deleted',
+        {'event': 'resource.deleted', 'resource_id': resource_id},
+    )

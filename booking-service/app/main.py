@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import os
 
 from collections.abc import AsyncGenerator
@@ -13,13 +14,16 @@ from fastapi import Depends, FastAPI, HTTPException, status
 from pydantic import AwareDatetime, BaseModel, model_validator
 
 from app.auth import get_current_user, is_admin
+from app.consumer import consume
 from app.db import connect, create_tables
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     create_tables()  # Before the first request: tables exist before /healthz is OK
+    task = asyncio.create_task(consume())
     yield
+    task.cancel()
 
 
 class BookingOut(BaseModel):
