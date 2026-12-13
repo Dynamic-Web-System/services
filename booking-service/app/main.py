@@ -5,8 +5,10 @@ from contextlib import asynccontextmanager
 from typing import Annotated
 from uuid import UUID
 
+import psycopg
+
 from fastapi import Depends, FastAPI, HTTPException, status
-from pydantic import AwareDatetime, BaseModel
+from pydantic import AwareDatetime, BaseModel, model_validator
 
 from app.auth import get_current_user
 from app.db import connect, create_tables
@@ -27,6 +29,18 @@ class BookingOut(BaseModel):
     start: AwareDatetime
     end: AwareDatetime
     status: str
+
+
+class BookingIn(BaseModel):
+    resource_id: int
+    start: AwareDatetime
+    end: AwareDatetime
+
+    @model_validator(mode='after')
+    def check_dates(self) -> BookingIn:
+        if self.end <= self.start:
+            raise ValueError('end must be after start')
+        return self
 
 
 app = FastAPI(
@@ -55,9 +69,25 @@ def healthz():
     return {'status': 'ok'}
 
 
-@app.get('/me')
-def test_user(claims: Annotated[dict, Depends(get_current_user)]):
-    return claims
+@app.post('/', status_code=status.HTTP_201_CREATED)
+def add_booking(
+    booking: BookingIn,
+    user: Annotated[dict, Depends(get_current_user)],
+) -> BookingOut:
+    try:
+        with connect() as conn:
+            row = conn.execute(
+                'INSERT INTO bookings (resource_id, user_id, period)'
+                ' VALUES (%s, %s, tstzrange(%s, %s))'
+                ' RETURNING id, resource_id, user_id, lower(period), upper(period), status',
+                (booking.resource_id, user['sub'], booking.start, booking.end),
+            ).fetchone()
+    except psycopg.errors.ExclusionViolation:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail='That time is already booked',
+        ) from None
+    return to_booking(row)
 
 
 @app.get('/')
@@ -70,6 +100,22 @@ def list_bookings(resource_id: int) -> list[BookingOut]:
             " WHERE resource_id = %s AND status = 'active'"
             ' ORDER BY lower(period)',
             (resource_id,),
+        ).fetchall()
+    return [to_booking(row) for row in rows]
+
+
+@app.get('/mine')
+def my_bookings(
+    user: Annotated[dict, Depends(get_current_user)],
+) -> list[BookingOut]:
+    """The logged-in user's bookings, earliest first (GET /bookings/mine)."""
+    with connect() as conn:
+        rows = conn.execute(
+            'SELECT id, resource_id, user_id, lower(period), upper(period), status'
+            ' FROM bookings'
+            ' WHERE user_id = %s'
+            ' ORDER BY lower(period)',
+            (user['sub'],),
         ).fetchall()
     return [to_booking(row) for row in rows]
 
