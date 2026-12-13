@@ -24,6 +24,8 @@ class SmtpMailSender:
         msg['From'] = self.sender
         msg['To'] = mail.to
         msg['Subject'] = mail.subject
+        if mail.reply_to:
+            msg['Reply-To'] = mail.reply_to
         msg.set_content(mail.body)
         with smtplib.SMTP(self.host, self.port, timeout=10) as smtp:
             smtp.send_message(msg)

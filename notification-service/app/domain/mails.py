@@ -18,6 +18,7 @@ class Mail:
     to: str
     subject: str
     body: str
+    reply_to: str | None = None  # The other person: "Reply" writes to them
 
 
 def _period(event: BookingCreatedEvent) -> str:
@@ -30,12 +31,14 @@ def borrower_mail(
 ) -> Mail:
     return Mail(
         to=borrower.email,
+        reply_to=owner.email,
         subject='Your booking is confirmed',
         body=(
             f'Hello {borrower.name},\n\n'
             f'Your booking of "{event.resource_name}" is confirmed, '
             f'from {_period(event)}.\n'
-            f'Owner: {owner.name}.\n\n'
+            'To arrange the hand-over, reply to this e-mail or write to '
+            f'{owner.name} at {owner.email}.\n\n'
             'ShareShelf\n'
         ),
     )
@@ -46,11 +49,14 @@ def owner_mail(
 ) -> Mail:
     return Mail(
         to=owner.email,
+        reply_to=borrower.email,
         subject='One of your items was booked',
         body=(
             f'Hello {owner.name},\n\n'
             f'{borrower.name} booked your item "{event.resource_name}", '
-            f'from {_period(event)}.\n\n'
+            f'from {_period(event)}.\n'
+            'To arrange the hand-over, reply to this e-mail or write to '
+            f'{borrower.name} at {borrower.email}.\n\n'
             'ShareShelf\n'
         ),
     )

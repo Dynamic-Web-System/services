@@ -7,6 +7,10 @@
 Sends an e-mail to the borrower and to the owner when a booking is created,
 and deletes the stored notifications of a user when the user is deleted.
 
+Each e-mail gives the e-mail address of the other person (also as `Reply-To`),
+so the borrower and the owner can arrange the hand-over. Only the e-mail is
+shared, and only between the two people of a booking.
+
 The service has no public API. It only listens to RabbitMQ and exposes
 `/healthz` for Kubernetes.
 

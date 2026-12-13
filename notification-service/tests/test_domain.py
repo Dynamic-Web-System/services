@@ -54,3 +54,17 @@ def test_mail_contents() -> None:
     assert '2026-12-15 09:00 to 2026-12-20 18:00' in to_borrower.body
     assert to_owner.to == 'bob@example.com'
     assert 'Alice booked your item' in to_owner.body
+
+
+def test_mails_give_the_other_person_contact() -> None:
+    event = BookingCreatedEvent.model_validate_json(encode(booking_created()))
+    alice = Contact(BORROWER_ID, 'alice@example.com', 'Alice')
+    bob = Contact(OWNER_ID, 'bob@example.com', 'Bob')
+
+    to_borrower = borrower_mail(event, alice, bob)
+    to_owner = owner_mail(event, alice, bob)
+
+    assert to_borrower.reply_to == 'bob@example.com'
+    assert 'write to Bob at bob@example.com' in to_borrower.body
+    assert to_owner.reply_to == 'alice@example.com'
+    assert 'write to Alice at alice@example.com' in to_owner.body

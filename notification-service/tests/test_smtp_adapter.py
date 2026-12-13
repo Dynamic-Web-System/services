@@ -35,6 +35,7 @@ def test_sends_over_smtp(monkeypatch: pytest.MonkeyPatch) -> None:
     smtp = smtp_class.return_value.__enter__.return_value
     sent = smtp.send_message.call_args.args[0]
     assert sent['To'] == 'alice@example.com'
+    assert sent['Reply-To'] is None
     assert sent.get_content() == 'Hello\n'
 
 
@@ -53,3 +54,19 @@ def test_mail_server_down_raises_delivery_failure(
         asyncio.run(SmtpMailSender().send(MAIL))
 
     assert _mails('failed') == before + 1
+
+
+def test_sets_reply_to(monkeypatch: pytest.MonkeyPatch) -> None:
+    smtp_class = MagicMock()
+    monkeypatch.setattr(smtp_adapter.smtplib, 'SMTP', smtp_class)
+    mail = Mail(
+        to='alice@example.com',
+        subject='Hi',
+        body='Hello',
+        reply_to='bob@example.com',
+    )
+
+    asyncio.run(SmtpMailSender().send(mail))
+
+    smtp = smtp_class.return_value.__enter__.return_value
+    assert smtp.send_message.call_args.args[0]['Reply-To'] == 'bob@example.com'
