@@ -7,6 +7,7 @@ dependencies = [
     "aio-pika>=9.5.0",
     "httpx>=0.28.0",
     "fastapi-keycloak-middleware>=2.0.0",
+    "prometheus-client>=0.21.0",
 ]
 
 [tool.fastapi]
