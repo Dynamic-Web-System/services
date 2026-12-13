@@ -19,7 +19,6 @@ logging.basicConfig(level=logging.INFO)
 def create_app(*, authenticate_requests: bool = True) -> FastAPI:
     app = FastAPI(
         debug=__debug__,
-        openapi_url='/openapi.json' if __debug__ else None,
         redoc_url=None,
     )
     app.include_router(router)

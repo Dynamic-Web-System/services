@@ -24,7 +24,6 @@ async def lifespan(_app: FastAPI) -> AsyncGenerator[None]:
 
 app = FastAPI(
     debug=__debug__,
-    openapi_url='/openapi.json' if __debug__ else None,
     redoc_url=None,
     lifespan=lifespan,
 )

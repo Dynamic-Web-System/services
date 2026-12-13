@@ -28,7 +28,6 @@ class ResourceOut(BaseModel):
 app = FastAPI(
     lifespan=lifespan,
     debug=__debug__,
-    openapi_url='/openapi.json' if __debug__ else None,
     redoc_url=None,
 )
 
