@@ -17,6 +17,7 @@ entrypoint = "app.main:app"
 dev = [
     "prek>=0.5.10",
     "pytest>=8.0.0",
+    "pytest-cov>=7.1.0",
     "ruff>=0.17.4",
     "ty>=0.0.101",
 ]
@@ -60,3 +61,4 @@ unused-type-ignore-comment = "error"
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
+addopts = ["--cov=app", "--cov-report=term-missing"]

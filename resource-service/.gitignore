@@ -2,3 +2,5 @@
 __pycache__
 .ruff_cache
 .env
+.coverage
+.pytest_cache
