@@ -1,5 +1,5 @@
 # CI and deployment for notification-service.
-# ci:     type check, lint and format check (pull requests and pushes).
+# ci:     type check, lint, format check and tests (pull requests and pushes).
 # deploy: build and push the image to GHCR, then write the new tag into the
 #         gitops repository (main branch only).
 # Requires the repository secret GITOPS_TOKEN (write access to the gitops repository).
@@ -43,6 +43,10 @@ jobs:
 
       - name: Run formatter
         run: uv run ruff format --check
+
+      # Coverage threshold (50%, REQ5) is set in pyproject.toml.
+      - name: Run tests with coverage
+        run: uv run pytest
 
   deploy:
     needs: ci

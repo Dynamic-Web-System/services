@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import os
+
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from typing import Annotated
@@ -44,9 +46,9 @@ class BookingIn(BaseModel):
 
 
 app = FastAPI(
+    root_path=os.getenv('ROOT_PATH', ''),
     lifespan=lifespan,
     debug=__debug__,
-    openapi_url='/openapi.json' if __debug__ else None,
     redoc_url=None,
 )
 

@@ -25,11 +25,7 @@ CREATE TABLE IF NOT EXISTS resources (
 def connect() -> psycopg.Connection:
     """Opens a connection whose plain table names point at our schema."""
     return psycopg.connect(
-        host=os.environ.get('DB_HOST', 'localhost'),
-        port=int(os.environ.get('DB_PORT', '5432')),
-        dbname=os.environ.get('DB_NAME', 'app'),
-        user=os.environ.get('DB_USER', 'app'),
-        password=os.environ['DB_PASSWORD'],
+        os.environ['DATABASE_URL'],
         options=f'-c search_path={SCHEMA}',
     )
 

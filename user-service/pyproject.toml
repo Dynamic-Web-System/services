@@ -4,16 +4,24 @@ version = "0.1.0"
 requires-python = ">=3.15"
 dependencies = [
     "fastapi[standard-no-fastapi-cloud-cli]>=0.162.5",
+    "aio-pika>=9.5.0",
+    "httpx>=0.28.0",
+    "fastapi-keycloak-middleware>=2.0.0",
 ]
 
 [tool.fastapi]
 entrypoint = "app.main:app"
 
+[tool.pytest.ini_options]
+pythonpath = ["."]
+
 [dependency-groups]
 dev = [
+    "pytest>=8.0.0",
     "prek>=0.5.10",
     "ruff>=0.17.4",
     "ty>=0.0.101",
+    "coverage>=7.18.0",
 ]
 
 [tool.ruff]
