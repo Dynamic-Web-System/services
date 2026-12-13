@@ -5,6 +5,7 @@ import os
 
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
+from datetime import datetime
 from typing import Annotated
 from uuid import UUID
 
@@ -16,6 +17,8 @@ from pydantic import AwareDatetime, BaseModel, model_validator
 from app.auth import get_current_user, is_admin
 from app.consumer import consume
 from app.db import connect, create_tables
+from app.events import publish
+from app.resource_client import get_resource
 
 
 @asynccontextmanager
@@ -80,6 +83,15 @@ def add_booking(
     booking: BookingIn,
     user: Annotated[dict, Depends(get_current_user)],
 ) -> BookingOut:
+    resource = get_resource(booking.resource_id)
+    available_from = datetime.fromisoformat(resource['available_from'])
+    available_until = datetime.fromisoformat(resource['available_until'])
+    if booking.start < available_from or booking.end > available_until:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail='Booking is outside the time the resource is available',
+        )
+
     try:
         with connect() as conn:
             row = conn.execute(
@@ -94,7 +106,22 @@ def add_booking(
             detail='That time is already booked',
         ) from None
     assert row is not None
-    return to_booking(row)
+    created = to_booking(row)
+
+    publish(
+        'booking.created',
+        {
+            'event': 'booking.created',
+            'booking_id': created.id,
+            'resource_id': created.resource_id,
+            'resource_name': resource['name'],
+            'start': created.start.isoformat(),
+            'end': created.end.isoformat(),
+            'borrower_id': user['sub'],
+            'owner_id': resource['owner_id'],
+        },
+    )
+    return created
 
 
 @app.get('/')
