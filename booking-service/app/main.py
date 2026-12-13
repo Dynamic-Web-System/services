@@ -120,6 +120,25 @@ def my_bookings(
     return [to_booking(row) for row in rows]
 
 
+@app.get('/all')
+def all_bookings(
+    user: Annotated[dict, Depends(get_current_user)],
+) -> list[BookingOut]:
+    if is_admin(user):
+        with connect() as conn:
+            rows = conn.execute(
+                'SELECT id, resource_id, user_id, lower(period), upper(period), status'
+                ' FROM bookings'
+                ' ORDER BY lower(period) DESC',
+            ).fetchall()
+    else:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail='Not Admin',
+        )
+    return [to_booking(row) for row in rows]
+
+
 @app.get('/{booking_id}')
 def get_booking(booking_id: int) -> BookingOut:
     """One booking, or 404 if there is none with this id."""
