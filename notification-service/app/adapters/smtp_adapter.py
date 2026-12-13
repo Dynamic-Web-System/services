@@ -6,6 +6,7 @@ import smtplib
 
 from email.message import EmailMessage
 
+from app.adapters.metrics import MAILS_SENT
 from app.domain import Mail
 from app.domain.use_cases.errors import MailDeliveryFailure
 
@@ -32,4 +33,6 @@ class SmtpMailSender:
             # smtplib is blocking
             await asyncio.to_thread(self._send_blocking, mail)
         except (smtplib.SMTPException, OSError, ValueError) as error:
+            MAILS_SENT.labels(status='failed').inc()
             raise MailDeliveryFailure(str(error)) from error
+        MAILS_SENT.labels(status='sent').inc()

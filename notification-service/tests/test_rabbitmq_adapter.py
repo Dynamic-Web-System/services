@@ -6,6 +6,8 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
+from prometheus_client import REGISTRY
+
 from app.adapters.rabbitmq_adapter import RabbitMQConsumer, handle_message
 from app.domain import BookingCreatedEvent, UserDeletedEvent
 from app.domain.use_cases.errors import IntegrationFailure, UserNotFound
@@ -15,6 +17,7 @@ from tests.fakes import booking_created, encode, user_deleted
 def _message(body: bytes = b'{}') -> MagicMock:
     message = MagicMock()
     message.body = body
+    message.routing_key = 'booking.created'
     message.ack = AsyncMock()
     message.nack = AsyncMock()
     message.reject = AsyncMock()
@@ -32,13 +35,20 @@ async def _ok(_body: bytes) -> None:
     return None
 
 
+def _processed(result: str) -> float:
+    labels = {'queue': 'booking.created', 'result': result}
+    return REGISTRY.get_sample_value('messages_processed_total', labels) or 0
+
+
 def test_handled_message_is_acked() -> None:
     message = _message()
+    before = _processed('acked')
 
     asyncio.run(handle_message(message, _ok))
 
     message.ack.assert_awaited_once()
     message.reject.assert_not_awaited()
+    assert _processed('acked') == before + 1
 
 
 def test_invalid_message_is_dropped() -> None:
@@ -53,10 +63,12 @@ def test_invalid_message_is_dropped() -> None:
 
 def test_unknown_user_is_dropped() -> None:
     message = _message()
+    before = _processed('rejected')
 
     asyncio.run(handle_message(message, _failing(UserNotFound('x'))))
 
     message.reject.assert_awaited_once_with(requeue=False)
+    assert _processed('rejected') == before + 1
 
 
 def test_dependency_down_requeues_message() -> None:

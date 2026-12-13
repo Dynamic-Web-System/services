@@ -15,6 +15,7 @@ from aio_pika.abc import (
 from pydantic import ValidationError
 
 from app.adapters.env import required_env
+from app.adapters.metrics import MESSAGES_PROCESSED
 from app.domain import BookingCreatedEvent, UserDeletedEvent
 from app.domain.use_cases import ForgetUser, SendBookingNotifications
 from app.domain.use_cases.errors import IntegrationFailure, UserNotFound
@@ -39,15 +40,21 @@ async def handle_message(
     except ValidationError as error:
         log.warning('invalid message dropped: %s body=%r', error, message.body)
         await message.reject(requeue=False)
+        result = 'rejected'
     except UserNotFound:
         log.warning('user not found in Keycloak, message dropped')
         await message.reject(requeue=False)
+        result = 'rejected'
     except IntegrationFailure:
         log.exception('dependency unavailable, message requeued')
         await asyncio.sleep(retry_delay)
         await message.nack(requeue=True)
+        result = 'requeued'
     else:
         await message.ack()
+        result = 'acked'
+    # With the default exchange, the routing key is the queue name
+    MESSAGES_PROCESSED.labels(queue=message.routing_key, result=result).inc()
 
 
 class RabbitMQConsumer:
