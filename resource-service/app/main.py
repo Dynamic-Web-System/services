@@ -13,11 +13,13 @@ from pydantic import AwareDatetime, BaseModel, Field, model_validator
 from app.auth import get_current_user, is_admin
 from app.db import connect, create_tables
 from app.events import publish
+from app.metrics import record_metrics, start_metrics_server
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     create_tables()  # Before the first request: tables exist before /healthz is OK
+    start_metrics_server()
     yield
 
 
@@ -51,6 +53,7 @@ app = FastAPI(
     debug=__debug__,
     redoc_url=None,
 )
+app.middleware('http')(record_metrics)
 
 
 def to_resource(row: tuple) -> ResourceOut:
