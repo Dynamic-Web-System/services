@@ -18,6 +18,7 @@ logging.basicConfig(level=logging.INFO)
 
 def create_app(*, authenticate_requests: bool = True) -> FastAPI:
     app = FastAPI(
+        root_path=os.getenv('ROOT_PATH', ''),
         debug=__debug__,
         redoc_url=None,
     )

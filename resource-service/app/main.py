@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import os
+
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
@@ -26,6 +28,7 @@ class ResourceOut(BaseModel):
 
 
 app = FastAPI(
+    root_path=os.getenv('ROOT_PATH', ''),
     lifespan=lifespan,
     debug=__debug__,
     redoc_url=None,
