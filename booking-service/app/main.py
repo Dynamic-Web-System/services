@@ -10,7 +10,7 @@ import psycopg
 from fastapi import Depends, FastAPI, HTTPException, status
 from pydantic import AwareDatetime, BaseModel, model_validator
 
-from app.auth import get_current_user
+from app.auth import get_current_user, is_admin
 from app.db import connect, create_tables
 
 
@@ -136,3 +136,36 @@ def get_booking(booking_id: int) -> BookingOut:
             detail='Booking not found',
         )
     return to_booking(row)
+
+
+@app.delete('/{booking_id}', status_code=status.HTTP_204_NO_CONTENT)
+def cancel_booking(
+    booking_id: int,
+    user: Annotated[dict, Depends(get_current_user)],
+) -> None:
+    """Cancels a booking. Only the person who booked it or an admin may do this."""
+    with connect() as conn:
+        row = conn.execute(
+            'SELECT user_id, status FROM bookings WHERE id = %s',
+            (booking_id,),
+        ).fetchone()
+        if row is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail='Booking not found',
+            )
+        user_id, booking_status = row
+        if str(user_id) != user['sub'] and not is_admin(user):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail='Only the person who booked it or an admin can cancel it',
+            )
+        if booking_status != 'active':
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail='Booking is already cancelled',
+            )
+        conn.execute(
+            "UPDATE bookings SET status = 'cancelled' WHERE id = %s",
+            (booking_id,),
+        )

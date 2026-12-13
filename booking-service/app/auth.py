@@ -6,7 +6,7 @@ from typing import Annotated
 
 import jwt
 
-from fastapi import Depends
+from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jwt import PyJWKClient
 
@@ -23,7 +23,7 @@ JWKS_URL = (
 )
 jwks_client = PyJWKClient(JWKS_URL)
 
-options = {'require': ['exp', 'iss', 'aud', 'sub']}
+bearer = HTTPBearer()
 
 
 def verify_token(token: str) -> dict:
@@ -34,14 +34,29 @@ def verify_token(token: str) -> dict:
         algorithms=['RS256'],
         audience=KEYCLOAK_AUDIENCE,
         issuer=KEYCLOAK_ISSUER,
+        options={'require': ['exp', 'iss', 'aud', 'sub']},
     )
-
-
-bearer = HTTPBearer()
 
 
 def get_current_user(
     credentials: Annotated[HTTPAuthorizationCredentials, Depends(bearer)],
 ) -> dict:
-    claims = verify_token(credentials.credentials)
-    return claims
+    """FastAPI dependency: 401 unless the request has a valid Keycloak token."""
+    try:
+        return verify_token(credentials.credentials)
+    except jwt.PyJWKClientConnectionError:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail='Cannot reach Keycloak',
+        ) from None
+    except jwt.InvalidTokenError:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail='Invalid token',
+            headers={'WWW-Authenticate': 'Bearer'},
+        ) from None
+
+
+def is_admin(claims: dict) -> bool:
+    """True if the user has the realm role 'admin' in Keycloak."""
+    return 'admin' in claims.get('realm_access', {}).get('roles', [])
