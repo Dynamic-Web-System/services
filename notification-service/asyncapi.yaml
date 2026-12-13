@@ -1,4 +1,4 @@
-asyncapi: 3.0.0
+asyncapi: 3.1.0
 info:
   title: Notification service events
   version: 1.0.0
@@ -47,11 +47,19 @@ operations:
     channel:
       $ref: '#/channels/bookingCreated'
     summary: E-mails the borrower and the owner of the booking.
+    bindings:
+      amqp:
+        deliveryMode: 2
+        bindingVersion: 0.3.0
   receiveUserDeleted:
     action: receive
     channel:
       $ref: '#/channels/userDeleted'
     summary: Deletes the stored notifications of the user.
+    bindings:
+      amqp:
+        deliveryMode: 2
+        bindingVersion: 0.3.0
 
 components:
   messages:
@@ -61,18 +69,12 @@ components:
       summary: Published by booking-service when a booking is created.
       payload:
         $ref: '#/components/schemas/BookingCreated'
-      bindings:
-        amqp:
-          deliveryMode: 2
     UserDeleted:
       name: user.deleted
       contentType: application/json
       summary: Published by user-service when a user deletes their account.
       payload:
         $ref: '#/components/schemas/UserDeleted'
-      bindings:
-        amqp:
-          deliveryMode: 2
 
   schemas:
     BookingCreated:
