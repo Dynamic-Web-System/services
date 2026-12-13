@@ -10,3 +10,4 @@ Dockerfile
 prek.toml
 **/__pycache__
 README.md
+tests/
