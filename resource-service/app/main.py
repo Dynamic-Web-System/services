@@ -102,6 +102,7 @@ def add_resource(
                 user['sub'],
             ),
         ).fetchone()
+    assert row is not None
     return to_resource(row)
 
 

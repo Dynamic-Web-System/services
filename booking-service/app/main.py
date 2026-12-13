@@ -93,6 +93,7 @@ def add_booking(
             status_code=status.HTTP_409_CONFLICT,
             detail='That time is already booked',
         ) from None
+    assert row is not None
     return to_booking(row)
 
 
