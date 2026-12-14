@@ -3,6 +3,7 @@ name = "microservice-template"
 version = "0.1.0"
 requires-python = ">=3.15"
 dependencies = [
+    "aio-pika>=10.2.4",
     "fastapi[standard-no-fastapi-cloud-cli]>=0.162.5",
     "pika>=1.5.1",
     "prometheus-client>=0.21.0",
