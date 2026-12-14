@@ -46,8 +46,9 @@ IDs.
 }
 ```
 
-The full contract is in [`asyncapi.yaml`](asyncapi.yaml) (AsyncAPI 3.0). It can be
-viewed in <https://studio.asyncapi.com>.
+The full contract of all the services' events is in
+[`../asyncapi.yaml`](../asyncapi.yaml) (AsyncAPI 3.1). It can be viewed in
+<https://studio.asyncapi.com>.
 
 If a message is invalid, it is dropped. If the database or Keycloak is down,
 it is put back in the queue. If the mail server is down, the notification is

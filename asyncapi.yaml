@@ -1,0 +1,128 @@
+asyncapi: 3.1.0
+info:
+  title: ShareShelf events
+  version: 2.0.0
+  description: |
+    RabbitMQ messages between the services: persistent JSON messages, sent to
+    the default exchange with the queue name as routing key, in durable queues.
+    Each queue has one consumer, so user-service sends one copy of
+    `user.deleted` to each service that needs it.
+
+servers:
+  rabbitmq:
+    host: rabbitmq:5672
+    protocol: amqp
+
+channels:
+  bookingCreated:
+    address: booking.created
+    messages:
+      bookingCreated:
+        $ref: '#/components/messages/BookingCreated'
+  resourceDeleted:
+    address: resource.deleted
+    messages:
+      resourceDeleted:
+        $ref: '#/components/messages/ResourceDeleted'
+  userDeleted:
+    address: user.deleted
+    messages:
+      userDeleted:
+        $ref: '#/components/messages/UserDeleted'
+  bookingUserDeleted:
+    address: booking.user.deleted
+    messages:
+      userDeleted:
+        $ref: '#/components/messages/UserDeleted'
+  resourceUserDeleted:
+    address: resource.user.deleted
+    messages:
+      userDeleted:
+        $ref: '#/components/messages/UserDeleted'
+
+operations:
+  sendBookingCreated:
+    action: send
+    channel:
+      $ref: '#/channels/bookingCreated'
+    summary: booking-service, when a booking is created.
+  receiveBookingCreated:
+    action: receive
+    channel:
+      $ref: '#/channels/bookingCreated'
+    summary: notification-service e-mails the borrower and the owner.
+
+  sendResourceDeleted:
+    action: send
+    channel:
+      $ref: '#/channels/resourceDeleted'
+    summary: resource-service, when an item is deleted (also for each item of a deleted user).
+  receiveResourceDeleted:
+    action: receive
+    channel:
+      $ref: '#/channels/resourceDeleted'
+    summary: booking-service cancels the active bookings of the item.
+
+  sendUserDeleted:
+    action: send
+    channel:
+      $ref: '#/channels/userDeleted'
+    summary: user-service, when a user deletes their account (same message in the three queues).
+  receiveUserDeleted:
+    action: receive
+    channel:
+      $ref: '#/channels/userDeleted'
+    summary: notification-service deletes the user's notifications.
+  receiveBookingUserDeleted:
+    action: receive
+    channel:
+      $ref: '#/channels/bookingUserDeleted'
+    summary: booking-service deletes the user's bookings.
+  receiveResourceUserDeleted:
+    action: receive
+    channel:
+      $ref: '#/channels/resourceUserDeleted'
+    summary: resource-service deletes the user's items.
+
+components:
+  messages:
+    BookingCreated:
+      payload:
+        type: object
+        required: [event, booking_id, resource_id, resource_name, start, end, borrower_id, owner_id]
+        properties:
+          event: {type: string, const: booking.created}
+          booking_id: {type: integer}
+          resource_id: {type: integer}
+          resource_name: {type: string}
+          start: {type: string, format: date-time}
+          end: {type: string, format: date-time}
+          borrower_id: {type: string, format: uuid}
+          owner_id: {type: string, format: uuid}
+        examples:
+          - event: booking.created
+            booking_id: 42
+            resource_id: 7
+            resource_name: TI-83 calculator
+            start: '2026-12-15T09:00:00Z'
+            end: '2026-12-20T18:00:00Z'
+            borrower_id: 11111111-1111-1111-1111-111111111111
+            owner_id: 22222222-2222-2222-2222-222222222222
+    ResourceDeleted:
+      payload:
+        type: object
+        required: [event, resource_id]
+        properties:
+          event: {type: string, const: resource.deleted}
+          resource_id: {type: integer}
+        examples:
+          - {event: resource.deleted, resource_id: 7}
+    UserDeleted:
+      payload:
+        type: object
+        required: [event, user_id]
+        properties:
+          event: {type: string, const: user.deleted}
+          user_id: {type: string, format: uuid, description: Keycloak user ID}
+        examples:
+          - {event: user.deleted, user_id: 11111111-1111-1111-1111-111111111111}
