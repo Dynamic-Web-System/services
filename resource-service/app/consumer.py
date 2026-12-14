@@ -20,7 +20,7 @@ from app.events import publish
 log = logging.getLogger(__name__)
 
 RABITMQ = os.environ['RABBITMQ_URL']
-USER_DELETED_QUEUE = 'resource.user.deleted' 
+USER_DELETED_QUEUE = 'resource.user.deleted'
 RETRY_DELAY_SECONDS = 5  # Pause after an error before the next message
 
 

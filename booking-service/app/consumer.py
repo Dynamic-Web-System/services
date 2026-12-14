@@ -21,7 +21,7 @@ log = logging.getLogger(__name__)
 
 RABITMQ = os.environ['RABBITMQ_URL']
 RESOURCE_DELETED_QUEUE = 'resource.deleted'
-USER_DELETED_QUEUE = 'booking.user.deleted' 
+USER_DELETED_QUEUE = 'booking.user.deleted'
 RETRY_DELAY_SECONDS = 5  # Pause after a database error before the next message
 
 
