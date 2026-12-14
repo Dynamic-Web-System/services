@@ -116,3 +116,6 @@ Our core feature is no double booking and for this we needed both time intervall
 #### 2. One Schema for each with no foreign keys
 This makes sure that even tough we are running on one PostgreSQL each service is the owner of its own data so it can be restarted and changed without having to change every service. Instead of foreign keys information comes through caller and consumer calls, which altough makes sure independency can lead to inconcistency for example if a booking can for a short time point to a resource thats deleted.
 
+`KEYCLOAK_USER` is not one of our tables: users are stored in Keycloak's own
+database. Our services only store the user's id (`sub` from the token) and
+never copy names, e-mail addresses or passwords.
