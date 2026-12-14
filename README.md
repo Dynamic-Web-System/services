@@ -61,3 +61,58 @@ A push to `main` that touches `<service>/**` runs that service's workflow:
 2. `deploy` (main only): build the image, push it to `ghcr.io/dynamic-web-system/<service>:<commit SHA>`,
    then commit the new tag into `apps/<service>/values.yaml` of the `gitops` repository.
    Argo CD notices the commit and rolls the service out.
+
+
+## Database
+
+```mermaid 
+erDiagram
+    direction LR
+    KEYCLOAK_USER ||..o{ RESOURCE : "owns (owner_id)"
+    KEYCLOAK_USER ||..o{ BOOKING : "borrows (user_id)"
+    RESOURCE ||..o{ BOOKING : "is booked in (resource_id)"
+    BOOKING ||..o{ NOTIFICATION : "causes (booking_id)"
+    KEYCLOAK_USER ||..o{ NOTIFICATION : "receives (recipient_id)"
+
+    KEYCLOAK_USER {
+        uuid id PK "Keycloak 'sub'"
+        text username
+        text email
+        text roles "user, admin"
+    }
+    RESOURCE {
+        bigint id PK
+        text name
+        text description
+        timestamptz available_from
+        timestamptz available_until
+        uuid owner_id "Keycloak user"
+        timestamptz created_at
+    }
+    BOOKING {
+        bigint id PK
+        bigint resource_id "resource-service"
+        uuid user_id "Keycloak user"
+        tstzrange period "start and end"
+        text status "active | cancelled"
+        timestamptz created_at
+    }
+    NOTIFICATION {
+        bigint id PK
+        bigint booking_id "booking-service"
+        text kind "booking_borrower | booking_owner"
+        uuid recipient_id "Keycloak user"
+        text status "pending | sent | failed"
+        timestamptz created_at
+        timestamptz updated_at
+    }
+```
+
+### Design Choices
+
+#### 1. Single postgreSQL Database
+Our core feature is no double booking and for this we needed both time intervall and exclution constraints which reject overlapping bookings in the database even if they arive at the same time. Making postgreSQL a good fit for our project. We chose to only have one database for the services since it is both simpler and more efficient however it does leave susceptible to craches since the services now rely on the same database. In the case where one service is under big load it could also slowdown the other services. 
+
+#### 2. One Schema for each with no foreign keys
+This makes sure that even tough we are running on one PostgreSQL each service is the owner of its own data so it can be restarted and changed without having to change every service. Instead of foreign keys information comes through caller and consumer calls, which altough makes sure independency can lead to inconcistency for example if a booking can for a short time point to a resource thats deleted.
+
